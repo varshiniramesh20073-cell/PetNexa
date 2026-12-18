@@ -1,34 +1,55 @@
-export const vaccines = [
-  { pet: 'Bruno (Labrador)', vaccine: 'Rabies', due: '2027-01-12', status: 'Upcoming' },
-  { pet: 'Bruno (Labrador)', vaccine: 'DHPP Booster', due: '2026-11-02', status: 'Done' },
-  { pet: 'Misty (Persian Cat)', vaccine: 'FVRCP', due: '2026-12-20', status: 'Due soon' },
-  { pet: 'Misty (Persian Cat)', vaccine: 'Rabies', due: '2027-03-05', status: 'Upcoming' },
+import type { LitterAlert, PetType, Post, Product } from './types'
+
+export const PET_TYPES: PetType[] = ['Dog', 'Cat', 'Bird', 'Rabbit', 'Other']
+
+export const VACCINE_SUGGESTIONS: Record<PetType, string[]> = {
+  Dog: ['Rabies', 'DHPP (Distemper, Parvo)', 'Leptospirosis', 'Bordetella'],
+  Cat: ['Rabies', 'FVRCP (Feline triple)', 'FeLV'],
+  Bird: ['Polyomavirus', "Pacheco's disease"],
+  Rabbit: ['Myxomatosis', 'RHDV2'],
+  Other: ['Annual health check'],
+}
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString()
+
+export const SEED_POSTS: Post[] = [
+  {
+    id: 'p1', author: 'Meera R.', text: 'Bruno finished his DHPP booster today and was brave the whole time. Treats were involved.',
+    tag: 'Health', time: hoursAgo(3), likedBy: ['a', 'b', 'c'], comments: [{ id: 'c1', author: 'Karthik', text: 'Great job Bruno!' }],
+  },
+  {
+    id: 'p2', author: 'Arun K.', text: 'Looking for a good groomer near Fairlands for a long-haired cat. Any recommendations?',
+    tag: 'Question', time: hoursAgo(9), likedBy: ['a'], comments: [],
+  },
+  {
+    id: 'p3', author: 'Divya S.', text: 'Reminder: monsoon is the season for ticks. Check paws and ears after every walk.',
+    tag: 'Tips', time: hoursAgo(26), likedBy: ['a', 'b', 'c', 'd', 'e'], comments: [],
+  },
 ]
 
-export const posts = [
-  { user: 'Priya', type: 'Care tip', text: 'Brush your dog’s teeth twice a week to avoid tartar build-up.', likes: 24 },
-  { user: 'Arun', type: 'Newborn alert', text: '6 golden retriever puppies born today! Adoption enquiries open.', likes: 58 },
-  { user: 'Divya', type: 'Lost / Found', text: 'Found a brown beagle near Anna Nagar park. Collar has no tag.', likes: 12 },
+export const SEED_ALERTS: LitterAlert[] = [
+  { id: 'a1', petType: 'Dog', breed: 'Indie', count: 5, city: 'Salem', date: hoursAgo(30), author: 'Suresh P.' },
+  { id: 'a2', petType: 'Cat', breed: 'Persian', count: 3, city: 'Erode', date: hoursAgo(80), author: 'Anitha M.' },
+  { id: 'a3', petType: 'Rabbit', breed: 'Holland Lop', count: 4, city: 'Coimbatore', date: hoursAgo(120), author: 'Vimal T.' },
 ]
 
-export const products = [
-  { id: 1, name: 'Premium Dog Food 3kg', category: 'Food', price: 899, stock: true },
-  { id: 2, name: 'Chicken Training Treats', category: 'Treats', price: 249, stock: true },
-  { id: 3, name: 'Adjustable Collar', category: 'Accessories', price: 399, stock: true },
-  { id: 4, name: 'Custom QR Keychain', category: 'QR Tags', price: 199, stock: false },
+export const PRODUCTS: Product[] = [
+  { id: 'pr1', name: 'Chicken & Rice Kibble 3 kg', category: 'Food', price: 899, icon: 'bone', tone: 'bg-brand-100 text-brand-700', blurb: 'Complete adult dog food with no artificial colours.', rating: 4.6 },
+  { id: 'pr2', name: 'Ocean Fish Cat Food 1.2 kg', category: 'Food', price: 649, icon: 'fish', tone: 'bg-sky-100 text-sky-700', blurb: 'High-protein recipe for indoor cats.', rating: 4.5 },
+  { id: 'pr3', name: 'Calming Donut Bed', category: 'Beds', price: 1499, icon: 'bed', tone: 'bg-violet-100 text-violet-700', blurb: 'Soft, washable bed that helps anxious pets settle.', rating: 4.8 },
+  { id: 'pr4', name: 'Rain Jacket with Reflective Strip', category: 'Wear', price: 799, icon: 'shirt', tone: 'bg-leaf-100 text-leaf-600', blurb: 'Waterproof and easy to put on for monsoon walks.', rating: 4.3 },
+  { id: 'pr5', name: 'Tick & Flea Spot-on', category: 'Care', price: 549, icon: 'pill', tone: 'bg-rose-100 text-rose-700', blurb: 'One drop protects for a month. Vet recommended.', rating: 4.7 },
+  { id: 'pr6', name: 'Training Treats Pack', category: 'Food', price: 299, icon: 'cookie', tone: 'bg-amber-100 text-amber-700', blurb: 'Small, low-calorie treats made for training.', rating: 4.4 },
+  { id: 'pr7', name: 'Oatmeal Shampoo 500 ml', category: 'Care', price: 399, icon: 'bath', tone: 'bg-cyan-100 text-cyan-700', blurb: 'Gentle on sensitive skin and coat.', rating: 4.5 },
+  { id: 'pr8', name: 'Rope & Rubber Toy Set', category: 'Toys', price: 449, icon: 'dog', tone: 'bg-orange-100 text-orange-700', blurb: 'Three durable toys for chewing and tug games.', rating: 4.6 },
+  { id: 'pr9', name: 'Interactive Puzzle Feeder', category: 'Toys', price: 699, icon: 'gift', tone: 'bg-fuchsia-100 text-fuchsia-700', blurb: 'Slows down eating and keeps minds busy.', rating: 4.7 },
+  { id: 'pr10', name: 'Leather Collar with Tag Slot', category: 'Wear', price: 599, icon: 'heart', tone: 'bg-pink-100 text-pink-700', blurb: 'Fits the Petnexa QR tag. Adjustable for all sizes.', rating: 4.8 },
 ]
 
-export const stack = [
-  ['Frontend Framework', 'React + TypeScript + Vite', 'Fast build, clean components, mobile-first UI'],
-  ['UI & Styling', 'Tailwind CSS + Lucide Icons', 'Fast loading on mobile when scanning QR tags'],
-  ['Offline', 'Vite PWA Plugin + Dexie.js (IndexedDB)', 'Local pet & vaccine storage, syncs when online'],
-  ['Local Notifications', 'Web Notifications API + Service Workers', 'Vaccination reminders without internet'],
-  ['QR Code Engine', 'qrcode.react + html5-qrcode', 'Printable collar QR codes with SOS details'],
-  ['Maps & Location', 'Leaflet.js + OpenStreetMap', 'Owner address pin, lost-pet alerts'],
-  ['Pet Store Module', 'React Cart + Supabase Storage', 'List and browse pet products'],
-  ['AI Video Analysis', 'Google AI Studio API Key', 'Detect pet emotions and behavior from videos'],
-  ['Testing Database', 'MongoDB (Local / Atlas Free)', 'Rapid prototyping of feeds, items, QR payloads'],
-  ['Production Database', 'Supabase (PostgreSQL + Auth + Storage)', 'Relational tables, RLS, auth, media storage'],
-  ['Backend & API', 'Node.js + Express', 'REST APIs, DB operations, video endpoints'],
-  ['Hosting', 'Vercel (Frontend)', 'Free hosting with Git auto-deploy'],
-]
+export const EMOTIONS = [
+  { key: 'happy', label: 'Happy', bar: 'bg-leaf-500', tip: 'Your pet is relaxed and enjoying the moment. Keep up the routine.' },
+  { key: 'playful', label: 'Playful', bar: 'bg-brand-500', tip: 'Lots of energy. A game of fetch or a puzzle feeder will help.' },
+  { key: 'calm', label: 'Calm', bar: 'bg-sky-500', tip: 'Calm and settled. A good time for grooming or cuddles.' },
+  { key: 'anxious', label: 'Anxious', bar: 'bg-amber-500', tip: 'Signs of unease. Reduce noise, offer a safe spot, and watch for repeats.' },
+  { key: 'stressed', label: 'Stressed', bar: 'bg-rose-500', tip: 'Possible stress. If this continues for days, speak to your vet.' },
+] as const
