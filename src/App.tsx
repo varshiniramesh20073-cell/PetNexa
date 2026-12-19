@@ -13,6 +13,7 @@ import Community from './pages/Community'
 import Store from './pages/Store'
 import AIAnalyzer from './pages/AIAnalyzer'
 import Profile from './pages/Profile'
+import PublicPet from './pages/PublicPet'
 
 function Shell() {
   const { route, go } = useRoute()
@@ -38,7 +39,10 @@ function Shell() {
 }
 
 export default function App() {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
+  const scanned = window.location.hash.match(/^#\/pet\/([a-f0-9]+)/)
+  if (scanned) return <PublicPet id={scanned[1]} />
+  if (loading) return <p className="grid min-h-screen place-items-center font-semibold text-ink-500">Loading...</p>
   if (!user) return <Auth />
 
   return (

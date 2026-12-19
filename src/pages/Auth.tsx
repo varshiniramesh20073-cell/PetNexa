@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, Lock, Mail, MapPin, Phone, ShieldCheck, Syringe, User, WifiOff } from 'lucide-react'
+import { Eye, EyeOff, Lock, Mail, MapPin, Phone, ShieldCheck, Syringe, User, Cloud } from 'lucide-react'
 import Logo from '../components/Logo'
 import CollarTag from '../components/CollarTag'
 import Field from '../components/Field'
@@ -76,7 +76,7 @@ export default function Auth() {
             {[
               [Syringe, 'Track every vaccine and never miss a booster'],
               [ShieldCheck, 'Collar QR that shows your contact details in an emergency'],
-              [WifiOff, 'Your records stay on your device and work offline'],
+              [Cloud, 'Your records are saved to your account and sync across devices'],
             ].map(([Icon, text], i) => {
               const I = Icon as typeof Syringe
               return (

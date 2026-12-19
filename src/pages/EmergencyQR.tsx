@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Copy, Download, PawPrint, QrCode, Save } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
 import PageHeader from '../components/PageHeader'
@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext'
 import { usePets } from '../context/PetContext'
 import { useToast } from '../context/ToastContext'
 import type { Route } from '../hooks/useRoute'
+import { publicLink } from '../lib/publicPets'
 import type { EmergencyInfo, Pet } from '../types'
 
 export default function EmergencyQR({ onNavigate }: { onNavigate: (r: Route) => void }) {
@@ -18,7 +19,7 @@ export default function EmergencyQR({ onNavigate }: { onNavigate: (r: Route) => 
 
   return (
     <div className="container-x py-10">
-      <PageHeader icon={QrCode} title="Emergency collar QR" subtitle="Anyone who scans this tag sees how to reach you. It is plain text, so it works without internet." />
+      <PageHeader icon={QrCode} title="Emergency collar QR" subtitle="Anyone who scans this tag opens your pet's page online and sees how to reach you. Update the details anytime and the same QR shows the latest." />
       {!pet ? (
         <EmptyState icon={PawPrint} title="Add a pet first" text="The tag is made for each pet. Add your first pet from your profile." action={<button className="btn-primary" onClick={() => onNavigate('profile')}>Go to profile</button>} />
       ) : (
@@ -40,27 +41,14 @@ function TagEditor({ pet }: { pet: Pet }) {
     pet.emergency ?? { altPhone: '', address: user?.city ?? '', vetName: '', vetPhone: '', bloodGroup: '', medical: '' },
   )
 
+  const [isLost, setIsLost] = useState(pet.isLost ?? false)
+  const link = publicLink(pet.publicId ?? '')
+
   const set = (k: keyof EmergencyInfo, v: string) => setForm((f) => ({ ...f, [k]: v }))
 
-  const text = useMemo(
-    () =>
-      [
-        'PETNEXA EMERGENCY TAG',
-        `Pet: ${pet.name} (${pet.type}${pet.breed ? `, ${pet.breed}` : ''})`,
-        `Owner: ${user?.name ?? ''}`,
-        `Phone: ${user?.phone ?? ''}`,
-        form.altPhone && `Alt phone: ${form.altPhone}`,
-        form.address && `Address: ${form.address}`,
-        form.vetName && `Vet: ${form.vetName}${form.vetPhone ? ` (${form.vetPhone})` : ''}`,
-        form.bloodGroup && `Blood group: ${form.bloodGroup}`,
-        form.medical && `Medical: ${form.medical}`,
-      ].filter(Boolean).join('\n'),
-    [pet, user, form],
-  )
-
-  const save = () => {
-    updatePet(pet.id, { emergency: form })
-    toast('Emergency details saved')
+  const save = async () => {
+    const ok = await updatePet(pet.id, { emergency: form, isLost })
+    if (ok) toast('Saved online. Same QR now shows new details')
   }
 
   const download = () => {
@@ -75,8 +63,8 @@ function TagEditor({ pet }: { pet: Pet }) {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text)
-      toast('Tag text copied')
+      await navigator.clipboard.writeText(link)
+      toast('Link copied')
     } catch {
       toast('Could not copy on this browser', 'error')
     }
@@ -101,6 +89,10 @@ function TagEditor({ pet }: { pet: Pet }) {
         <Field label="Allergies and medical notes" hint={`${form.medical.length}/200 characters`}>
           <textarea className="input min-h-24 resize-y" maxLength={200} value={form.medical} onChange={(e) => set('medical', e.target.value)} placeholder="e.g. Allergic to chicken. On thyroid medicine." />
         </Field>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={isLost} onChange={(e) => setIsLost(e.target.checked)} />
+          Mark as lost (scan page la red banner varum)
+        </label>
         <div className="flex justify-end"><button className="btn-dark" onClick={save}><Save className="h-4 w-4" /> Save details</button></div>
       </div>
 
@@ -108,7 +100,7 @@ function TagEditor({ pet }: { pet: Pet }) {
         <div className="animate-fade-up rounded-3xl bg-ink-900 p-6 text-white" style={{ animationDelay: '100ms' }}>
           <div className="mx-auto mb-4 h-3 w-3 rounded-full bg-ink-700" />
           <div ref={wrap} className="mx-auto w-fit rounded-2xl bg-white p-3">
-            <QRCodeCanvas value={text} size={220} level="M" includeMargin={false} fgColor="#0e2a30" />
+            <QRCodeCanvas value={link} size={220} level="M" includeMargin={false} fgColor="#0e2a30" />
           </div>
           <p className="mt-4 text-center font-display text-2xl font-extrabold">{pet.name}</p>
           <p className="text-center text-sm text-ink-300">Scan if found · {user?.phone}</p>
@@ -117,7 +109,7 @@ function TagEditor({ pet }: { pet: Pet }) {
             <button className="btn border border-white/20 text-white hover:bg-white/10" onClick={copy}><Copy className="h-4 w-4" /> Copy text</button>
           </div>
         </div>
-        <pre className="mt-4 overflow-x-auto whitespace-pre-wrap rounded-2xl border border-ink-100 bg-white p-4 text-xs text-ink-700">{text}</pre>
+        <p className="mt-4 break-all text-xs text-ink-500">{link}</p>
       </aside>
     </div>
   )

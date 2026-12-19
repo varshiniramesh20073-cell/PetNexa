@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Baby, Bell, BellRing, Heart, MapPin, MessageCircle, Plus, Send, Users } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import Modal from '../components/Modal'
@@ -6,10 +6,10 @@ import Field from '../components/Field'
 import PetAvatar from '../components/PetAvatar'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { useLocalStorage } from '../hooks/useLocalStorage'
-import { PET_TYPES, SEED_ALERTS, SEED_POSTS } from '../data'
+import { api, errorText } from '../lib/api'
+import { PET_TYPES } from '../data'
 import type { LitterAlert, PetType, Post } from '../types'
-import { initials, timeAgo, uid } from '../lib/utils'
+import { initials, timeAgo } from '../lib/utils'
 
 const TAGS = ['Question', 'Health', 'Tips', 'Story']
 
@@ -31,28 +31,45 @@ export default function Community() {
 function Feed() {
   const { user } = useAuth()
   const toast = useToast()
-  const [posts, setPosts] = useLocalStorage<Post[]>('petnexa:posts', SEED_POSTS)
+  const [posts, setPosts] = useState<Post[] | null>(null)
   const [text, setText] = useState('')
   const [tag, setTag] = useState(TAGS[0])
   const [openId, setOpenId] = useState<string | null>(null)
   const [comment, setComment] = useState('')
-  if (!user) return null
 
-  const publish = (e: FormEvent) => {
+  useEffect(() => {
+    api<Post[]>('/posts').then(setPosts).catch((e) => { toast(errorText(e), 'error'); setPosts([]) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  if (!user) return null
+  if (!posts) return <p className="py-10 text-center text-ink-500">Loading community...</p>
+
+  const replace = (post: Post) => setPosts((ps) => (ps ?? []).map((p) => (p.id === post.id ? post : p)))
+
+  const publish = async (e: FormEvent) => {
     e.preventDefault()
     if (!text.trim()) return
-    setPosts((p) => [{ id: uid(), author: user.name, authorId: user.id, text: text.trim(), tag, time: new Date().toISOString(), likedBy: [], comments: [] }, ...p])
-    setText('')
-    toast('Posted to the community')
+    try {
+      const created = await api<Post>('/posts', 'POST', { text: text.trim(), tag })
+      setPosts((p) => [created, ...(p ?? [])])
+      setText('')
+      toast('Posted to the community')
+    } catch (err) { toast(errorText(err), 'error') }
   }
 
-  const like = (id: string) =>
-    setPosts((ps) => ps.map((p) => (p.id === id ? { ...p, likedBy: p.likedBy.includes(user.id) ? p.likedBy.filter((x) => x !== user.id) : [...p.likedBy, user.id] } : p)))
+  const like = async (id: string) => {
+    // Update the heart straight away, then confirm with the server.
+    setPosts((ps) => (ps ?? []).map((p) => (p.id === id ? { ...p, likedBy: p.likedBy.includes(user.id) ? p.likedBy.filter((x) => x !== user.id) : [...p.likedBy, user.id] } : p)))
+    try { replace(await api<Post>(`/posts/${id}/like`, 'POST')) } catch (err) { toast(errorText(err), 'error') }
+  }
 
-  const addComment = (id: string) => {
+  const addComment = async (id: string) => {
     if (!comment.trim()) return
-    setPosts((ps) => ps.map((p) => (p.id === id ? { ...p, comments: [...p.comments, { id: uid(), author: user.name, text: comment.trim() }] } : p)))
-    setComment('')
+    try {
+      replace(await api<Post>(`/posts/${id}/comments`, 'POST', { text: comment.trim() }))
+      setComment('')
+    } catch (err) { toast(errorText(err), 'error') }
   }
 
   return (
@@ -112,24 +129,35 @@ function Feed() {
 function Alerts() {
   const { user } = useAuth()
   const toast = useToast()
-  const [alerts, setAlerts] = useLocalStorage<LitterAlert[]>('petnexa:alerts', SEED_ALERTS)
-  const [saved, setSaved] = useLocalStorage<string[]>(`petnexa:saved-alerts:${user?.id}`, [])
+  const { updateProfile } = useAuth()
+  const [alerts, setAlerts] = useState<LitterAlert[] | null>(null)
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState({ petType: 'Dog' as PetType, breed: '', count: 1, city: user?.city ?? '' })
+
+  useEffect(() => {
+    api<LitterAlert[]>('/alerts').then(setAlerts).catch((e) => { toast(errorText(e), 'error'); setAlerts([]) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   if (!user) return null
+  if (!alerts) return <p className="py-10 text-center text-ink-500">Loading alerts...</p>
+  const saved = user.savedAlerts ?? []
 
   const toggle = (id: string) => {
     const on = saved.includes(id)
-    setSaved(on ? saved.filter((x) => x !== id) : [...saved, id])
+    updateProfile({ savedAlerts: on ? saved.filter((x) => x !== id) : [...saved, id] })
     toast(on ? 'Reminder removed' : 'We will remind you about this litter')
   }
 
-  const announce = (e: FormEvent) => {
+  const announce = async (e: FormEvent) => {
     e.preventDefault()
     if (!form.city.trim()) return
-    setAlerts((a) => [{ id: uid(), ...form, breed: form.breed.trim() || 'Mixed', city: form.city.trim(), date: new Date().toISOString(), author: user.name }, ...a])
-    setModal(false)
-    toast('Litter alert posted')
+    try {
+      const created = await api<LitterAlert>('/alerts', 'POST', form)
+      setAlerts((a) => [created, ...(a ?? [])])
+      setModal(false)
+      toast('Litter alert posted')
+    } catch (err) { toast(errorText(err), 'error') }
   }
 
   return (

@@ -5,6 +5,7 @@ import PetPicker from '../components/PetPicker'
 import EmptyState from '../components/EmptyState'
 import Modal from '../components/Modal'
 import Field from '../components/Field'
+import VaccineCalendar from '../components/VaccineCalendar'
 import { usePets } from '../context/PetContext'
 import { useToast } from '../context/ToastContext'
 import { useOnline } from '../hooks/useOnline'
@@ -60,7 +61,7 @@ export default function Vaccination({ onNavigate }: { onNavigate: (r: Route) => 
         <PetPicker pets={pets} value={pet.id} onChange={setPetId} />
         <span className={`chip mb-6 ${online ? 'bg-leaf-100 text-leaf-600' : 'bg-amber-100 text-amber-700'}`}>
           {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-          {online ? 'Online · saved on this device' : 'Offline · changes are saved on this device'}
+          {online ? 'Online · saved to your account' : 'Offline · reconnect to save changes'}
         </span>
       </div>
 
@@ -89,7 +90,8 @@ export default function Vaccination({ onNavigate }: { onNavigate: (r: Route) => 
           </div>
         </aside>
 
-        <section>
+        <section className="grid gap-6">
+          <VaccineCalendar key={pet.id} vaccines={records} petName={pet.name} />
           {records.length === 0 ? (
             <EmptyState icon={CalendarClock} title={`No vaccines logged for ${pet.name}`} text="Add the shots already given and the ones coming up." action={<button className="btn-primary" onClick={() => open()}>Add first vaccine</button>} />
           ) : (
@@ -130,10 +132,9 @@ export default function Vaccination({ onNavigate }: { onNavigate: (r: Route) => 
           key={prefill + String(modal)}
           initialName={prefill}
           onCancel={() => setModal(false)}
-          onSave={(name, date, given) => {
-            addVaccine({ petId: pet.id, name, dueDate: date, givenDate: given ? date : undefined })
+          onSave={async (name, date, given) => {
             setModal(false)
-            toast(`${name} added`)
+            if (await addVaccine({ petId: pet.id, name, dueDate: date, givenDate: given ? date : undefined })) toast(`${name} added`)
           }}
         />
       </Modal>

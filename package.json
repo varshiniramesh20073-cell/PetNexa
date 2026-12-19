@@ -1,10 +1,11 @@
 {
-  "name": "petnexa",
+  "name": "petNexa",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "npm --prefix server start",
     "build": "tsc && vite build",
     "preview": "vite preview"
   },

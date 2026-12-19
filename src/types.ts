@@ -6,8 +6,8 @@ export interface User {
   email: string
   phone: string
   city: string
-  passwordHash: string
   avatar?: string
+  savedAlerts?: string[]
   createdAt: string
 }
 
@@ -28,6 +28,19 @@ export interface Pet {
   gender: 'Male' | 'Female'
   birthDate: string
   emergency?: EmergencyInfo
+  publicId?: string
+  isLost?: boolean
+}
+
+export interface PublicPet {
+  name: string
+  type: PetType
+  breed: string
+  ownerName: string
+  ownerPhone: string
+  isLost: boolean
+  emergency: EmergencyInfo
+  updatedAt: number
 }
 
 export interface Vaccine {

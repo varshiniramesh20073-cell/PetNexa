@@ -40,7 +40,7 @@ export default function SecurityForm() {
 
       <section className="rounded-2xl border border-red-200 bg-red-50/50 p-5 sm:p-7">
         <h2 className="text-lg font-bold text-red-700">Delete account</h2>
-        <p className="mt-1 text-sm text-ink-700">Removes your profile, pets and vaccination records from this device.</p>
+        <p className="mt-1 text-sm text-ink-700">Removes your profile, pets and vaccination records permanently.</p>
         <button className="btn-danger mt-4" onClick={() => setConfirmDelete(true)}><Trash2 className="h-4 w-4" /> Delete my account</button>
       </section>
 

@@ -18,7 +18,7 @@ export default function Footer({ onNavigate }: { onNavigate: (r: Route) => void 
           ))}
         </nav>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs">© {new Date().getFullYear()} Petnexa. Demo preview, data is saved only on this device.</div>
+      <div className="border-t border-white/10 py-4 text-center text-xs">© {new Date().getFullYear()} Petnexa. Your data is saved securely to your account.</div>
     </footer>
   )
 }

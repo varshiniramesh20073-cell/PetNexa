@@ -22,6 +22,7 @@ export default {
         'ring-pulse': { '0%': { transform: 'scale(.9)', opacity: '.6' }, '100%': { transform: 'scale(1.7)', opacity: '0' } },
         'slide-in-right': { from: { transform: 'translateX(100%)' }, to: { transform: 'none' } },
         'slide-down': { from: { opacity: '0', transform: 'translateY(-8px)' }, to: { opacity: '1', transform: 'none' } },
+        poke: { '0%,100%': { transform: 'translateX(-2px)' }, '50%': { transform: 'translateX(3px)' } },
       },
       animation: {
         'fade-up': 'fade-up .7s cubic-bezier(.2,.7,.2,1) both',
@@ -33,6 +34,7 @@ export default {
         'ring-pulse': 'ring-pulse 2s ease-out infinite',
         'slide-in-right': 'slide-in-right .35s cubic-bezier(.2,.7,.2,1) both',
         'slide-down': 'slide-down .25s ease-out both',
+        poke: 'poke 1.8s ease-in-out infinite',
       },
     },
   },

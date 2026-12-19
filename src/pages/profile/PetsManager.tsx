@@ -48,9 +48,9 @@ export default function PetsManager() {
           <PetForm
             initial={editing === 'new' ? undefined : editing}
             onCancel={() => setEditing(null)}
-            onSave={(data) => {
-              if (editing === 'new') { addPet(data); toast(`${data.name} added`) }
-              else { updatePet(editing.id, data); toast(`${data.name} updated`) }
+            onSave={async (data) => {
+              if (editing === 'new') { if (await addPet(data)) toast(`${data.name} added`) }
+              else { if (await updatePet(editing.id, data)) toast(`${data.name} updated`) }
               setEditing(null)
             }}
           />

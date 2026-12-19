@@ -1,4 +1,4 @@
-import { ArrowRight, Baby, Check, ChevronRight, QrCode, ShoppingBag, Sparkles, Syringe, Users, WifiOff, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Baby, Check, ChevronRight, QrCode, ShoppingBag, Sparkles, Syringe, Users, Cloud, type LucideIcon } from 'lucide-react'
 import CollarTag from '../components/CollarTag'
 import Reveal from '../components/Reveal'
 import { useAuth } from '../context/AuthContext'
@@ -9,7 +9,7 @@ import { daysUntil, vaccineStatus } from '../lib/utils'
 interface Feature { route: Route; title: string; text: string; icon: LucideIcon; span: string; tone: string; dark?: boolean }
 
 const FEATURES: Feature[] = [
-  { route: 'vaccination', title: 'Vaccination tracker', text: 'Log every shot and see what is due next. Records are saved on your device, so they work with no signal.', icon: Syringe, span: 'lg:col-span-4', tone: 'bg-leaf-100' },
+  { route: 'vaccination', title: 'Vaccination tracker', text: 'Log every shot and see what is due next. Records are saved to your account, so they are there on every device.', icon: Syringe, span: 'lg:col-span-4', tone: 'bg-leaf-100' },
   { route: 'emergency', title: 'Emergency collar QR', text: 'Print a tag that shows your contact and medical notes when someone scans it.', icon: QrCode, span: 'lg:col-span-2', tone: 'bg-brand-100' },
   { route: 'store', title: 'Pet store', text: 'Food, toys and care items in one cart.', icon: ShoppingBag, span: 'lg:col-span-2', tone: 'bg-sky-100' },
   { route: 'analyzer', title: 'AI emotion analyzer', text: 'Upload a short video and see how your pet is feeling.', icon: Sparkles, span: 'lg:col-span-2', tone: 'bg-ink-900', dark: true },
@@ -41,14 +41,14 @@ export default function Home({ onNavigate }: { onNavigate: (r: Route) => void })
               Your pet&rsquo;s health and safety, always with you.
             </h1>
             <p className="mt-5 max-w-xl animate-fade-up text-base text-ink-300 sm:text-lg" style={{ animationDelay: '200ms' }}>
-              Track vaccinations offline, put an emergency QR on the collar, shop essentials and talk to other pet parents.
+              Track vaccinations, put an emergency QR on the collar, shop essentials and talk to other pet parents.
             </p>
             <div className="mt-8 flex animate-fade-up flex-wrap gap-3" style={{ animationDelay: '300ms' }}>
               <button onClick={() => onNavigate('vaccination')} className="btn-primary px-6 py-3">Open vaccine tracker <ArrowRight className="h-4 w-4" /></button>
               <button onClick={() => onNavigate('emergency')} className="btn border border-white/20 px-6 py-3 text-white hover:bg-white/10">Create collar QR</button>
             </div>
             <div className="mt-8 flex animate-fade-up flex-wrap gap-x-6 gap-y-2 text-sm text-ink-300" style={{ animationDelay: '400ms' }}>
-              {['Works offline', 'Free QR tag', 'Data stays on your device'].map((t) => (
+              {['Vaccine calendar', 'Free QR tag', 'Synced across devices'].map((t) => (
                 <span key={t} className="flex items-center gap-2"><Check className="h-4 w-4 text-leaf-500" />{t}</span>
               ))}
             </div>
@@ -117,9 +117,9 @@ export default function Home({ onNavigate }: { onNavigate: (r: Route) => void })
         <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
           <Reveal>
             <h2 className="text-3xl font-extrabold sm:text-4xl">Set up in a few minutes.</h2>
-            <p className="mt-4 max-w-md text-ink-500">Everything you enter is stored in your browser, so your records are there even when the network is not.</p>
+            <p className="mt-4 max-w-md text-ink-500">Everything you enter is saved to your account, so your records follow you to any phone or laptop.</p>
             <div className="mt-6 flex items-center gap-3 rounded-2xl bg-brand-50 p-4 text-sm text-brand-700">
-              <WifiOff className="h-5 w-5 shrink-0" /> Offline-first: no signal needed to read or update records.
+              <Cloud className="h-5 w-5 shrink-0" /> Cloud-synced: log in anywhere and your records are there.
             </div>
           </Reveal>
           <ol className="grid gap-4">
