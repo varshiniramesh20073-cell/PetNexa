@@ -1,19 +1,22 @@
-// Small helper for the AI endpoints on the Node API in /server.
-// Database reads and writes go straight to Supabase (see src/lib/db.ts).
-// Local dev default is http://localhost:4000/api. For a deployed site set VITE_API_URL
-// (for example in .env.production).
-import { supabase } from './supabase'
-
+// All data lives in MongoDB, reached through the Node API in /server.
+// Local dev default is http://localhost:4000/api. For the live site set VITE_API_URL.
 const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000/api').replace(/\/+$/, '')
+const TOKEN_KEY = 'petnexa:token'
 
-async function authHeader(): Promise<Record<string, string>> {
+export const getToken = () => {
+  try { return localStorage.getItem(TOKEN_KEY) } catch { return null }
+}
+
+export const setToken = (token: string | null) => {
   try {
-    const { data } = await supabase.auth.getSession()
-    const token = data.session?.access_token
-    return token ? { Authorization: `Bearer ${token}` } : {}
-  } catch {
-    return {}
-  }
+    if (token) localStorage.setItem(TOKEN_KEY, token)
+    else localStorage.removeItem(TOKEN_KEY)
+  } catch { /* storage blocked: user will need to log in again next visit */ }
+}
+
+const authHeaders = (): Record<string, string> => {
+  const token = getToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
 async function readJson<T>(res: Response): Promise<T> {
@@ -23,12 +26,11 @@ async function readJson<T>(res: Response): Promise<T> {
 }
 
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
-  const auth = await authHeader()
   let res: Response
   try {
     res = await fetch(BASE + path, {
       method,
-      headers: { 'Content-Type': 'application/json', ...auth },
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
@@ -39,12 +41,11 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
 
 /** POST a multipart form (for example an uploaded video). The browser sets the boundary header. */
 export async function apiForm<T>(path: string, form: FormData, signal?: AbortSignal): Promise<T> {
-  const auth = await authHeader()
   let res: Response
   try {
     res = await fetch(BASE + path, {
       method: 'POST',
-      headers: auth,
+      headers: authHeaders(),
       body: form,
       signal,
     })

@@ -1,13 +1,20 @@
 import './loadEnv.js'
 import { createApp } from './app.js'
+import { connectDb } from './db.js'
+import { seedIfEmpty } from './seed.js'
 
-const missing = ['SUPABASE_URL', 'SUPABASE_SECRET_KEY'].filter((k) => !(process.env[k] ?? '').trim())
-if (missing.length) {
-  console.warn(`\nWarning: ${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} missing in server/.env.`)
-  console.warn('Login-protected API routes (AI analyzer, help chat, account deletion) will answer 503 until these are filled in.\n')
-}
 if (!(process.env.GEMINI_API_KEY_ANALYZER ?? '').trim() || !(process.env.GEMINI_API_KEY_CHAT ?? '').trim()) {
   console.warn('Warning: one or both Gemini keys are missing in server/.env; the related AI feature will answer 503.\n')
+}
+
+try {
+  await connectDb()
+  await seedIfEmpty()
+} catch (e) {
+  console.error('\nCould not start: MongoDB is not reachable.')
+  console.error(e?.message ?? e)
+  console.error('\nCheck MONGO_USERNAME, MONGO_PASSWORD and MONGO_HOST in server/.env, and allow your IP in MongoDB Atlas > Network Access.\n')
+  process.exit(1)
 }
 
 const port = process.env.PORT || 4000

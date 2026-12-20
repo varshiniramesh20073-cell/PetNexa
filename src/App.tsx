@@ -15,8 +15,6 @@ import Store from './pages/Store'
 import AIAnalyzer from './pages/AIAnalyzer'
 import Profile from './pages/Profile'
 import PublicPet from './pages/PublicPet'
-import SetupNotice from './components/SetupNotice'
-import { supabaseConfigured } from './lib/supabase'
 
 function Shell() {
   const { route, go } = useRoute()
@@ -44,7 +42,6 @@ function Shell() {
 
 export default function App() {
   const { user, loading } = useAuth()
-  if (!supabaseConfigured) return <SetupNotice />
   const scanned = window.location.hash.match(/^#\/pet\/([a-f0-9]+)/)
   if (scanned) return <PublicPet id={scanned[1]} />
   if (loading) return <p className="grid min-h-screen place-items-center font-semibold text-ink-500">Loading...</p>

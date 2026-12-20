@@ -3,49 +3,36 @@
 Pet vaccination tracker with a vaccine calendar, emergency collar QR (dynamic link), pet store, AI emotion analyzer and community.
 
 - **Frontend:** React + TypeScript + Vite + Tailwind
-- **Database, Auth & Storage of records:** [Supabase](https://supabase.com) (Postgres + Row Level Security), called directly from the browser with `@supabase/supabase-js`
-- **Node API (`server/`):** small Express service that keeps server-only keys for Google Gemini (AI features) and Supabase Auth admin (account deletion)
-
-There is no MongoDB in this project anymore.
+- **Database, Auth & Records:** [MongoDB Atlas](https://www.mongodb.com/atlas) through the Node API in `server/` (Mongoose + JWT)
+- **Node API:** Express service that owns all database access, login/signup, and the server-only Google Gemini keys (AI features)
 
 ## Run on your computer
 
-### 1. Create the Supabase tables (once)
+### 1. MongoDB Atlas
 
-1. Open your project at [supabase.com/dashboard](https://supabase.com/dashboard).
-2. Go to **SQL Editor → New query**, paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and press **Run**.
-   It creates the tables, Row Level Security policies, the signup trigger, the public QR lookup, and starter community posts/alerts. It is safe to run again.
+1. Create a free cluster at [mongodb.com/atlas](https://www.mongodb.com/atlas).
+2. Under **Database Access**, create a database user (username + password).
+3. Under **Network Access**, add your current IP address (or `0.0.0.0/0` while testing).
+4. Copy the cluster host from **Connect → Drivers**, for example `cluster0.ab1cd.mongodb.net` (without `mongodb+srv://`).
 
-### 2. Fill the root `.env`
+### 2. Fill `server/.env`
 
-Copy `.env.example` to `.env` (already done locally; `.env` is git-ignored) and set:
-
-| Variable | Where to find it | Safe in browser? |
-| --- | --- | --- |
-| `VITE_SUPABASE_URL` | Supabase Dashboard → **Project Settings → Data API → Project URL** (`https://<project-ref>.supabase.co`) | Yes |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | **Project Settings → API Keys → Publishable key** (`sb_publishable_…`) | Yes, RLS protects every row |
-| `VITE_API_URL` | Your Node API base, local default `http://localhost:4000/api` | Yes |
-
-> `VITE_SUPABASE_URL` is the project address, **not** a key. A key alone cannot tell the app which Supabase project to talk to.
-> The app shows a setup screen with these same steps until a valid URL is present.
-
-Never put the `sb_secret_…` key in the root `.env` or behind a `VITE_` name — Vite would ship it to every visitor and it bypasses Row Level Security.
-
-### 3. Fill `server/.env`
-
-See `server/.env.example`:
+Copy `server/.env.example` to `server/.env` (never commit it). The database and AI settings are:
 
 | Variable | Used by |
 | --- | --- |
-| `SUPABASE_URL` | Same Project URL as above |
-| `SUPABASE_SECRET_KEY` | Supabase **Secret key** (`sb_secret_…`). Server-only. Used to verify logins and delete accounts |
+| `MONGO_USERNAME` | Atlas database username |
+| `MONGO_PASSWORD` | Atlas database password (URL-encoded automatically) |
+| `MONGO_HOST` | Atlas cluster host, for example `cluster0.ab1cd.mongodb.net` |
+| `MONGO_URI` | Optional full connection string that replaces the three values above |
+| `JWT_SECRET` | Optional signing secret for login tokens; if empty, one is derived from the DB password |
 | `GEMINI_API_KEY_ANALYZER` | Pet video emotion analysis |
 | `GEMINI_API_KEY_CHAT` | PetNexa-only help chat |
 | `GEMINI_VIDEO_MODEL`, `GEMINI_CHAT_MODEL` | Optional model overrides (default `gemini-3.5-flash-lite`) |
-| `FRONTEND_ORIGIN` | Optional comma-separated list of allowed website origins |
+| `FRONTEND_ORIGIN` | Optional comma-separated allowed site origins |
 | `PORT` | API port (default `4000`) |
 
-### 4. Install and start
+### 3. Install and start
 
 Terminal 1 — Node API:
 
@@ -55,7 +42,7 @@ npm install
 npm start
 ```
 
-You should see `Petnexa API running on http://localhost:4000` (plus a warning for any missing key).
+You should see `MongoDB connected` and `Petnexa API running on http://localhost:4000`. The starter community posts and litter alerts are inserted on the first run only.
 
 Terminal 2 — website, from the project root:
 
@@ -64,31 +51,37 @@ npm install
 npm run dev
 ```
 
-### 5. Supabase Auth settings to check
+The root `.env.development` points local development at `http://localhost:4000/api`. The root `.env` holds the production API URL used by `npm run build` (`VITE_API_URL`). Never put secrets in root env files: Vite exposes them to the browser.
 
-- **Authentication → URL Configuration:** set the Site URL to where you run the site (for example `http://localhost:5173/petNexa/` or your deployed URL).
-- **Email confirmation:** if it is ON (the default), new users see a “check your email” message and can log in after clicking the link. If it is OFF they are logged in immediately. Both work; the optional first pet chosen at signup is created on the first login.
+## What is saved in MongoDB
 
-## What is saved in Supabase
+| Collection | Contents |
+| --- | --- |
+| `users` | Name, email, phone, city, avatar, saved litter-alert reminders, bcrypt password hash |
+| `pets` | Owner, pet details, emergency tag info, lost flag, random `publicId` for the QR link |
+| `vaccines` | Vaccine name, due date, given date, linked to a pet |
+| `posts` | Community posts, tag, likes (`likedBy`), embedded comments |
+| `alerts` | Newborn litter announcements |
 
-| Table | Contents | Who can read/write |
-| --- | --- | --- |
-| `profiles` | Name, email, phone, city, avatar, saved litter-alert reminders | Logged-in owner only |
-| `pets` | Pet details, emergency tag info, lost flag, random `public_id` for the QR link | Logged-in owner only |
-| `vaccines` | Vaccine name, due date, given date, linked to a pet | Logged-in owner only |
-| `posts` | Community posts, tag, likes (`liked_by`) | All logged-in members read; author inserts/deletes; likes go through `toggle_post_like()` |
-| `post_comments` | Comments on posts | All logged-in members read; author inserts/deletes |
-| `litter_alerts` | Newborn litter announcements | All logged-in members read; author inserts/deletes |
+The shopping cart still lives only in the browser.
 
-Row Level Security is enabled on every table. The `profiles` row is created automatically by a trigger on `auth.users` when someone signs up. The shopping cart still lives only in the browser.
+## API overview
 
-### Collar QR
+- `POST /api/auth/signup`, `POST /api/auth/login`, `GET /api/auth/me`
+- `PATCH /api/auth/profile`, `POST /api/auth/change-password`, `DELETE /api/auth/account`
+- `GET/POST /api/pets`, `PATCH/DELETE /api/pets/:id`
+- `GET/POST /api/vaccines`, `PATCH/DELETE /api/vaccines/:id`
+- `GET/POST /api/posts`, `POST /api/posts/:id/like`, `POST /api/posts/:id/comments`
+- `GET/POST /api/alerts`
+- `GET /api/public/pet/:publicId` (no login; safe fields only)
+- `GET /api/health`
+- `POST /api/ai/analyze-video`, `POST /api/ai/chat` (login required)
 
-The QR holds a link like `https://your-site/petNexa/#/pet/a1b2c3d4e5f6`. The link never changes. Anyone who scans it calls the limited database function `get_public_pet(public_id)` (no login), which returns only the pet’s name/type/breed, lost flag, the emergency details typed on the Emergency QR page, and the owner’s name and phone. No other column or account data is exposed. Generate the QR from the deployed site, not from localhost.
+Logins return a 30-day JWT which the browser keeps in `localStorage` under `petnexa:token` and sends as `Authorization: Bearer <token>`. Account deletion removes the user's pets, vaccines and user record.
 
-### Account deletion
+## Collar QR
 
-Changing passwords, editing the profile and all normal reads/writes happen directly against Supabase. Deleting an account needs the Auth admin API, so it goes through `DELETE /api/account` on the Node server, which verifies the caller’s Supabase access token and then removes the profile, pets, vaccines and authored community content using `SUPABASE_SECRET_KEY`.
+The QR holds a link like `https://your-site/petNexa/#/pet/a1b2c3d4e5f6`. The link never changes. Anyone who scans it sees the latest details saved from the Emergency QR page, without logging in. Generate the QR from the deployed site, not from localhost.
 
 ## AI features (Google Gemini)
 
@@ -97,7 +90,7 @@ Two separate Google AI Studio keys power two separate features. Both are read **
 - **AI Analyzer** (`/analyzer`): upload an MP4, MOV or WebM pet video (up to 25 MB, ideally 10 to 30 seconds with one pet in frame). The page shows whether a pet was detected, the most likely mood, a confidence score, intensity scores for Happy / Excited / Playful / Relaxed / Scared / Stressed with visible evidence, body-language cues, activities, and practical advice. It is an AI estimate, not a veterinary diagnosis.
 - **PetNexa Assistant** (floating paw button, bottom-right on every page after login): opens a text-only chat that answers questions about PetNexa only. It refuses unrelated requests and cannot perform actions in the app; it explains which page or steps the user can take instead.
 
-API endpoints (Supabase login required, rate-limited per IP):
+API endpoints (JWT login required, rate-limited per IP):
 
 - `POST /api/ai/analyze-video` with `multipart/form-data` field `video` → `{ analysis }`. The server uploads the clip to the Gemini Files API, waits for processing, analyzes it, and deletes the uploaded file afterwards.
 - `POST /api/ai/chat` with `{ "messages": [{ "role": "user" | "assistant", "text": "..." }] }` → `{ "reply": "..." }`.
@@ -106,29 +99,28 @@ If a model name changes or is unavailable in your AI Studio project, update `GEM
 
 ## Go live
 
-- **Database/Auth:** the same Supabase project used locally; `supabase/schema.sql` must have been run there.
-- **Website:** build with `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_API_URL=https://your-api-host/api` in the environment (for example `.env.production`), run `npm run build`, and publish `dist/`.
-- **Node API:** deploy the `server/` folder (for example on Render). Set `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GEMINI_API_KEY_ANALYZER`, `GEMINI_API_KEY_CHAT`, optionally `FRONTEND_ORIGIN=https://yourname.github.io` and the model overrides.
-- **Security:** keep `server/.env`, the `sb_secret_…` key and both Gemini keys private. They were shared in chat while setting this up, so rotate the Gemini keys in Google AI Studio and the Supabase secret key in the dashboard before a public launch.
+- **API (Render or similar):** deploy the `server/` folder and set `MONGO_USERNAME`, `MONGO_PASSWORD`, `MONGO_HOST` (or `MONGO_URI`), `GEMINI_API_KEY_ANALYZER`, `GEMINI_API_KEY_CHAT`, optional `JWT_SECRET`, and `FRONTEND_ORIGIN=https://your-site`. In Atlas → Network Access allow `0.0.0.0/0` so the host can connect.
+- **Website:** set `VITE_API_URL=https://your-api-host/api` in the environment used for `npm run build` (locally this is the root `.env`), run `npm run build`, and publish `dist/` (for example GitHub Pages via the included workflow).
+- **Security:** keep `server/.env` and both Gemini keys private. Secrets shared in chat during setup should be rotated in Google AI Studio and MongoDB Atlas before a public launch.
 
 ## Structure
 
 ```
-supabase/schema.sql         Tables, Row Level Security, triggers, RPC functions, seed rows
-server/                     Small Express API (keeps server-only keys)
-  app.js, index.js          app factory and server start-up
+server/
+  index.js                  connects MongoDB, seeds starter data, starts Express
+  app.js                    Express app, routes, CORS, rate limits, error handling
+  db.js                     builds the Atlas connection string and connects Mongoose
+  models.js                 User, Pet, Vaccine, Post, Alert schemas
+  seed.js                   starter posts and alerts for an empty database
+  middleware.js             JWT sign/verify (requireAuth)
   gemini.js                 Gemini calls, video analysis schema + prompts, chat prompt
-  middleware.js             verifies Supabase access tokens (requireAuth) + admin client
-  routes/ai.js              /api/ai/analyze-video and /api/ai/chat
-  routes/account.js         DELETE /api/account (Auth admin, removes authored content)
+  routes/                   auth, pets, vaccines, posts, alerts, public, ai
   loadEnv.js                always reads server/.env
 src/
-  lib/supabase.ts           browser Supabase client (publishable key only)
-  lib/db.ts                 all table queries, mapped to the app's TypeScript types
-  lib/api.ts                fetch helpers for the Node AI/account endpoints
-  context/                  Auth (Supabase Auth), Pet (pets + vaccines), Cart, Toast
+  lib/api.ts                fetch helpers (Bearer token, JSON + multipart)
+  lib/publicPets.ts         public QR pet lookup
+  context/                  Auth, Pet (pets + vaccines), Cart, Toast
   components/VaccineCalendar.tsx   curved calendar with syringes on upcoming dates
   components/ChatWidget.tsx        floating PetNexa Assistant chat button and panel
-  components/SetupNotice.tsx       setup screen shown until the Supabase URL is set
   pages/                    Auth, Home, Vaccination, EmergencyQR, PublicPet, Community, Store, AIAnalyzer, Profile
 ```
