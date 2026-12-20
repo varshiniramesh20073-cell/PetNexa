@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { PetType, User } from '../types'
 import { api, errorText, getToken, setToken } from '../lib/api'
+import { TEST_TOKEN } from '../lib/testingMode'
 import { useToast } from './ToastContext'
 
 export interface SignupInput {
@@ -22,6 +23,10 @@ interface AuthContextValue {
   /** Each of these returns an error message, or null when it worked. */
   signup: (input: SignupInput) => Promise<string | null>
   login: (email: string, password: string) => Promise<string | null>
+  /** Logs in instantly to a browser-only testing account; its data never leaves this device. */
+  loginTestMode: () => Promise<string | null>
+  /** True while a testing-mode account is logged in. */
+  isTesting: boolean
   changePassword: (current: string, next: string) => Promise<string | null>
   updateProfile: (patch: EditableProfile) => void
   logout: () => void
@@ -57,6 +62,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user)
     window.location.hash = '/home'
   }
+
+  const loginTestMode = useCallback(async () => {
+    try {
+      setToken(TEST_TOKEN)
+      // With the testing token saved, api() routes this call to localStorage.
+      setUser(await api<User>('/auth/me'))
+      setLoading(false)
+      window.location.hash = '/home'
+      return null
+    } catch (e) {
+      setToken(null)
+      setLoading(false)
+      return errorText(e)
+    }
+  }, [])
 
   const signup = useCallback(async (input: SignupInput) => {
     try {
@@ -115,9 +135,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch((e) => toast(errorText(e), 'error'))
   }, [user, logout, toast])
 
+  const isTesting = user !== null && getToken() === TEST_TOKEN
   const value = useMemo(
-    () => ({ user, loading, signup, login, changePassword, updateProfile, logout, deleteAccount }),
-    [user, loading, signup, login, changePassword, updateProfile, logout, deleteAccount],
+    () => ({ user, loading, signup, login, loginTestMode, isTesting, changePassword, updateProfile, logout, deleteAccount }),
+    [user, loading, signup, login, loginTestMode, isTesting, changePassword, updateProfile, logout, deleteAccount],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

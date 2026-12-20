@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, Lock, Mail, MapPin, Phone, ShieldCheck, Syringe, User, Cloud } from 'lucide-react'
+import { Eye, EyeOff, FlaskConical, Lock, Mail, MapPin, Phone, ShieldCheck, Syringe, User, Cloud } from 'lucide-react'
 import Logo from '../components/Logo'
 import CollarTag from '../components/CollarTag'
 import Field from '../components/Field'
@@ -13,13 +13,14 @@ type Errors = Record<string, string>
 const empty = { name: '', email: '', phone: '', city: '', password: '', confirm: '', petName: '', petType: 'Dog' as PetType }
 
 export default function Auth() {
-  const { login, signup } = useAuth()
+  const { login, signup, loginTestMode } = useAuth()
   const [mode, setMode] = useState<Mode>('login')
   const [form, setForm] = useState(empty)
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState('')
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [testBusy, setTestBusy] = useState(false)
 
   const set = (key: keyof typeof empty, value: string) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -57,6 +58,15 @@ export default function Auth() {
         ? await login(form.email, form.password)
         : await signup({ name: form.name, email: form.email, phone: form.phone, city: form.city, password: form.password, petName: form.petName, petType: form.petType })
     setBusy(false)
+    if (err) setFormError(err)
+  }
+
+  const enterTestingMode = async () => {
+    if (busy || testBusy) return
+    setFormError('')
+    setTestBusy(true)
+    const err = await loginTestMode()
+    setTestBusy(false)
     if (err) setFormError(err)
   }
 
@@ -174,10 +184,31 @@ export default function Auth() {
 
             {formError && <p className="animate-fade-in rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">{formError}</p>}
 
-            <button type="submit" disabled={busy} className="btn-primary w-full py-3">
+            <button type="submit" disabled={busy || testBusy} className="btn-primary w-full py-3">
               {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}
             </button>
           </form>
+
+          <div className="my-6 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-ink-400">
+            <span className="h-px flex-1 bg-ink-100" /> or <span className="h-px flex-1 bg-ink-100" />
+          </div>
+
+          <section className="rounded-2xl border border-dashed border-brand-300 bg-brand-50/70 p-4" aria-label="Testing mode">
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-brand-600 shadow-sm">
+                <FlaskConical className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-bold text-ink-900">Testing mode</h2>
+                <p className="mt-0.5 text-sm leading-relaxed text-ink-500">
+                  Log in without entering any information. Everything you add on the inside pages is saved only in this browser.
+                </p>
+              </div>
+            </div>
+            <button type="button" onClick={enterTestingMode} disabled={busy || testBusy} className="btn-primary mt-4 w-full justify-center py-2.5">
+              <FlaskConical className="h-4 w-4" /> {testBusy ? 'Opening testing mode…' : 'Enter testing mode'}
+            </button>
+          </section>
 
           <p className="mt-6 text-center text-sm text-ink-500">
             {mode === 'login' ? 'New to Petnexa?' : 'Already have an account?'}{' '}

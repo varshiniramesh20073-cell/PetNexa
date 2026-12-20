@@ -53,6 +53,12 @@ npm run dev
 
 The root `.env.development` points local development at `http://localhost:4000/api`. The root `.env` holds the production API URL used by `npm run build` (`VITE_API_URL`). Never put secrets in root env files: Vite exposes them to the browser.
 
+## Testing mode
+
+The login page has an **Enter testing mode** button. It logs in without entering any information and opens a demo account with sample pet data, starter community posts and litter alerts. While testing mode is active, every change made on the inside pages (profile, pets, vaccines, emergency tag, posts, likes, comments, alerts and saved reminders) is stored in this browser's `localStorage` under `petnexa:testing-data`, so it survives reloads and never reaches MongoDB. Normal accounts continue to save everything on the server.
+
+Logging out leaves the local testing data in place so you can re-enter it later. Deleting the account from Profile → Security clears that local testing data. AI video analysis and the help chat need a real account because they call the server with a JWT.
+
 ## What is saved in MongoDB
 
 | Collection | Contents |
@@ -117,7 +123,8 @@ server/
   routes/                   auth, pets, vaccines, posts, alerts, public, ai
   loadEnv.js                always reads server/.env
 src/
-  lib/api.ts                fetch helpers (Bearer token, JSON + multipart)
+  lib/api.ts                fetch helpers (Bearer token, JSON + multipart) and testing-mode switch
+  lib/testingMode.ts        browser-only testing account + localStorage database adapter
   lib/publicPets.ts         public QR pet lookup
   context/                  Auth, Pet (pets + vaccines), Cart, Toast
   components/VaccineCalendar.tsx   curved calendar with syringes on upcoming dates
