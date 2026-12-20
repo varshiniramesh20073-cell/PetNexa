@@ -6,7 +6,8 @@ import Field from '../components/Field'
 import PetAvatar from '../components/PetAvatar'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
-import { api, errorText } from '../lib/api'
+import { addPostComment, createAlert, createPost, listAlerts, listPosts, togglePostLike } from '../lib/db'
+import { errorText } from '../lib/api'
 import { PET_TYPES } from '../data'
 import type { LitterAlert, PetType, Post } from '../types'
 import { initials, timeAgo } from '../lib/utils'
@@ -38,20 +39,18 @@ function Feed() {
   const [comment, setComment] = useState('')
 
   useEffect(() => {
-    api<Post[]>('/posts').then(setPosts).catch((e) => { toast(errorText(e), 'error'); setPosts([]) })
+    listPosts().then(setPosts).catch((e) => { toast(errorText(e), 'error'); setPosts([]) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (!user) return null
   if (!posts) return <p className="py-10 text-center text-ink-500">Loading community...</p>
 
-  const replace = (post: Post) => setPosts((ps) => (ps ?? []).map((p) => (p.id === post.id ? post : p)))
-
   const publish = async (e: FormEvent) => {
     e.preventDefault()
     if (!text.trim()) return
     try {
-      const created = await api<Post>('/posts', 'POST', { text: text.trim(), tag })
+      const created = await createPost(user, text.trim(), tag)
       setPosts((p) => [created, ...(p ?? [])])
       setText('')
       toast('Posted to the community')
@@ -59,15 +58,21 @@ function Feed() {
   }
 
   const like = async (id: string) => {
-    // Update the heart straight away, then confirm with the server.
+    // Update the heart straight away, then confirm with the database.
     setPosts((ps) => (ps ?? []).map((p) => (p.id === id ? { ...p, likedBy: p.likedBy.includes(user.id) ? p.likedBy.filter((x) => x !== user.id) : [...p.likedBy, user.id] } : p)))
-    try { replace(await api<Post>(`/posts/${id}/like`, 'POST')) } catch (err) { toast(errorText(err), 'error') }
+    try {
+      const likedBy = await togglePostLike(id)
+      setPosts((ps) => (ps ?? []).map((p) => (p.id === id ? { ...p, likedBy } : p)))
+    } catch (err) { toast(errorText(err), 'error') }
   }
 
   const addComment = async (id: string) => {
-    if (!comment.trim()) return
+    const body = comment.trim()
+    const target = (posts ?? []).find((p) => p.id === id)
+    if (!body || !target) return
     try {
-      replace(await api<Post>(`/posts/${id}/comments`, 'POST', { text: comment.trim() }))
+      const created = await addPostComment(target, user, body)
+      setPosts((ps) => (ps ?? []).map((p) => (p.id === id ? { ...p, comments: [...p.comments, created] } : p)))
       setComment('')
     } catch (err) { toast(errorText(err), 'error') }
   }
@@ -135,7 +140,7 @@ function Alerts() {
   const [form, setForm] = useState({ petType: 'Dog' as PetType, breed: '', count: 1, city: user?.city ?? '' })
 
   useEffect(() => {
-    api<LitterAlert[]>('/alerts').then(setAlerts).catch((e) => { toast(errorText(e), 'error'); setAlerts([]) })
+    listAlerts().then(setAlerts).catch((e) => { toast(errorText(e), 'error'); setAlerts([]) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -153,7 +158,7 @@ function Alerts() {
     e.preventDefault()
     if (!form.city.trim()) return
     try {
-      const created = await api<LitterAlert>('/alerts', 'POST', form)
+      const created = await createAlert(user, form)
       setAlerts((a) => [created, ...(a ?? [])])
       setModal(false)
       toast('Litter alert posted')

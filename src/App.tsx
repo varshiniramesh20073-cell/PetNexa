@@ -1,6 +1,7 @@
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import CartDrawer from './components/CartDrawer'
+import ChatWidget from './components/ChatWidget'
 import { useAuth } from './context/AuthContext'
 import { PetProvider } from './context/PetContext'
 import { CartProvider } from './context/CartContext'
@@ -14,6 +15,8 @@ import Store from './pages/Store'
 import AIAnalyzer from './pages/AIAnalyzer'
 import Profile from './pages/Profile'
 import PublicPet from './pages/PublicPet'
+import SetupNotice from './components/SetupNotice'
+import { supabaseConfigured } from './lib/supabase'
 
 function Shell() {
   const { route, go } = useRoute()
@@ -34,12 +37,14 @@ function Shell() {
       <main key={route} className="flex-1 animate-fade-in">{pages[route]}</main>
       <Footer onNavigate={go} />
       <CartDrawer />
+      <ChatWidget />
     </div>
   )
 }
 
 export default function App() {
   const { user, loading } = useAuth()
+  if (!supabaseConfigured) return <SetupNotice />
   const scanned = window.location.hash.match(/^#\/pet\/([a-f0-9]+)/)
   if (scanned) return <PublicPet id={scanned[1]} />
   if (loading) return <p className="grid min-h-screen place-items-center font-semibold text-ink-500">Loading...</p>

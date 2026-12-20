@@ -1,19 +1,39 @@
-import jwt from 'jsonwebtoken'
-import crypto from 'crypto'
+import { createClient } from '@supabase/supabase-js'
 
-// JWT_SECRET is optional. If you do not set one, a stable secret is derived from the DB password.
-export const jwtSecret = () =>
-  process.env.JWT_SECRET ||
-  crypto.createHash('sha256').update(`petnexa:${process.env.MONGO_PASSWORD ?? process.env.MONGO_URI ?? 'dev'}`).digest('hex')
+// Server-only Supabase client. The secret key bypasses Row Level Security, so it
+// must never be shipped to the browser (no VITE_ prefix) or committed to git.
+const url = (process.env.SUPABASE_URL ?? '').trim()
+const secretKey = (process.env.SUPABASE_SECRET_KEY ?? '').trim()
+const configured =
+  /^https:\/\/.+/i.test(url) &&
+  !/your-project-ref|placeholder/i.test(url) &&
+  secretKey.length > 20 &&
+  !/your_secret_key/i.test(secretKey)
 
-export const signToken = (userId) => jwt.sign({ id: userId }, jwtSecret(), { expiresIn: '30d' })
+export const supabaseAdmin = configured
+  ? createClient(url, secretKey, {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    })
+  : null
 
-export function requireAuth(req, res, next) {
-  const token = (req.headers.authorization || '').replace(/^Bearer /, '')
+/**
+ * Checks the Supabase access token sent by the website (Authorization: Bearer <token>)
+ * and puts the verified user id on req.userId.
+ */
+export async function requireAuth(req, res, next) {
+  if (!supabaseAdmin) {
+    return res.status(503).json({ error: 'The server database is not set up yet. Add SUPABASE_URL and SUPABASE_SECRET_KEY to server/.env.' })
+  }
+  const token = (req.headers.authorization || '').replace(/^Bearer /, '').trim()
+  if (!token) return res.status(401).json({ error: 'Please log in again.' })
+
   try {
-    req.userId = jwt.verify(token, jwtSecret()).id
+    const { data, error } = await supabaseAdmin.auth.getUser(token)
+    if (error || !data?.user) return res.status(401).json({ error: 'Please log in again.' })
+    req.userId = data.user.id
     next()
-  } catch {
-    res.status(401).json({ error: 'Please log in again.' })
+  } catch (err) {
+    console.error('[auth]', err?.message ?? err)
+    res.status(503).json({ error: 'Could not verify your login right now. Please try again.' })
   }
 }

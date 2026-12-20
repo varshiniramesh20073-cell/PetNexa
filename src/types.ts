@@ -80,6 +80,28 @@ export interface LitterAlert {
 
 export type ProductCategory = 'Food' | 'Toys' | 'Care' | 'Beds' | 'Wear'
 
+export type PetEmotion = 'happy' | 'excited' | 'playful' | 'relaxed' | 'scared' | 'stressed'
+
+export interface EmotionScore {
+  emotion: PetEmotion
+  /** 0 to 100, how strongly the visible cues support this emotion. */
+  score: number
+  evidence: string
+}
+
+export interface VideoAnalysis {
+  petDetected: boolean
+  petType: string
+  primaryEmotion: PetEmotion | 'unknown'
+  /** 0 to 100, how clear and consistent the visible signals are. */
+  confidence: number
+  summary: string
+  emotions: EmotionScore[]
+  behaviors: string[]
+  activities: string[]
+  advice: string
+}
+
 export interface Product {
   id: string
   name: string
