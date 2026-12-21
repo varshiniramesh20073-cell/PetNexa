@@ -57,10 +57,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false))
   }, [])
 
-  const startSession = (res: AuthResponse) => {
+  const startSession = (res: AuthResponse, nextRoute: string) => {
     setToken(res.token)
     setUser(res.user)
-    window.location.hash = '/home'
+    window.location.hash = nextRoute
   }
 
   const loginTestMode = useCallback(async () => {
@@ -69,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // With the testing token saved, api() routes this call to localStorage.
       setUser(await api<User>('/auth/me'))
       setLoading(false)
-      window.location.hash = '/home'
+      window.location.hash = '/addpet'
       return null
     } catch (e) {
       setToken(null)
@@ -80,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signup = useCallback(async (input: SignupInput) => {
     try {
-      startSession(await api<AuthResponse>('/auth/signup', 'POST', input))
+      startSession(await api<AuthResponse>('/auth/signup', 'POST', input), '/addpet')
       return null
     } catch (e) {
       return errorText(e)
@@ -89,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     try {
-      startSession(await api<AuthResponse>('/auth/login', 'POST', { email, password }))
+      startSession(await api<AuthResponse>('/auth/login', 'POST', { email, password }), '/addpet')
       return null
     } catch (e) {
       return errorText(e)

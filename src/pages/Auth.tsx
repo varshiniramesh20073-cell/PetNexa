@@ -12,9 +12,9 @@ type Errors = Record<string, string>
 
 const empty = { name: '', email: '', phone: '', city: '', password: '', confirm: '', petName: '', petType: 'Dog' as PetType }
 
-export default function Auth() {
+export default function Auth({ initialMode = 'login' }: { initialMode?: Mode }) {
   const { login, signup, loginTestMode } = useAuth()
-  const [mode, setMode] = useState<Mode>('login')
+  const [mode, setMode] = useState<Mode>(initialMode)
   const [form, setForm] = useState(empty)
   const [errors, setErrors] = useState<Errors>({})
   const [formError, setFormError] = useState('')

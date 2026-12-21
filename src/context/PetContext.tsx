@@ -24,6 +24,11 @@ export function usePets() {
   return ctx
 }
 
+/** Returns null on public pages, where no pet data is loaded. */
+export function usePetsOptional() {
+  return useContext(PetContext)
+}
+
 /** Mount this with key={userId} so data reloads when the account changes. */
 export function PetProvider({ children }: { userId: string; children: ReactNode }) {
   const toast = useToast()

@@ -24,6 +24,11 @@ export function useCart() {
   return ctx
 }
 
+/** Returns null on public pages, where no cart is loaded. */
+export function useCartOptional() {
+  return useContext(CartContext)
+}
+
 export function CartProvider({ userId, children }: { userId: string; children: ReactNode }) {
   const [raw, setRaw] = useLocalStorage<CartLine[]>(`petnexa:cart:${userId}`, [])
   const [open, setOpen] = useState(false)

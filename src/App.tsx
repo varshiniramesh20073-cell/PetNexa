@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import Navbar from './components/Navbar'
 import { FlaskConical } from 'lucide-react'
 import Footer from './components/Footer'
@@ -9,6 +10,9 @@ import { CartProvider } from './context/CartContext'
 import { useRoute, type Route } from './hooks/useRoute'
 import Auth from './pages/Auth'
 import Home from './pages/Home'
+import Features from './pages/Features'
+import About from './pages/About'
+import AddPet from './pages/AddPet'
 import Vaccination from './pages/Vaccination'
 import EmergencyQR from './pages/EmergencyQR'
 import Community from './pages/Community'
@@ -22,13 +26,18 @@ function Shell() {
   const { isTesting } = useAuth()
 
   const pages: Record<Route, JSX.Element> = {
-    home: <Home onNavigate={go} />,
+    home: <AddPet onNavigate={go} />,
+    features: <Features onNavigate={go} />,
+    about: <About onNavigate={go} />,
+    addpet: <AddPet onNavigate={go} />,
     vaccination: <Vaccination onNavigate={go} />,
     emergency: <EmergencyQR onNavigate={go} />,
     community: <Community />,
     store: <Store />,
     analyzer: <AIAnalyzer />,
     profile: <Profile onNavigate={go} />,
+    login: <AddPet onNavigate={go} />,
+    register: <AddPet onNavigate={go} />,
   }
 
   return (
@@ -49,12 +58,44 @@ function Shell() {
   )
 }
 
+const PUBLIC_ROUTES: Route[] = ['home', 'features', 'about']
+
+function PublicShell() {
+  const { route, go } = useRoute()
+  const isPublic = PUBLIC_ROUTES.includes(route)
+  const isLogin = route === 'login'
+
+  // A guest who opens an account-only feature goes to the Register page.
+  useEffect(() => {
+    if (!isPublic && !isLogin && route !== 'register') window.location.hash = '/register'
+  }, [isPublic, isLogin, route])
+
+  const publicPages: Partial<Record<Route, JSX.Element>> = {
+    home: <Home onNavigate={go} />,
+    features: <Features onNavigate={go} />,
+    about: <About onNavigate={go} />,
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Navbar route={route} onNavigate={go} />
+      <main key={route} className="flex-1 animate-fade-in">
+        {isPublic
+          ? publicPages[route]
+          : <Auth key={isLogin ? 'login' : 'signup'} initialMode={isLogin ? 'login' : 'signup'} />}
+      </main>
+      <Footer onNavigate={go} />
+      <ChatWidget />
+    </div>
+  )
+}
+
 export default function App() {
   const { user, loading } = useAuth()
   const scanned = window.location.hash.match(/^#\/pet\/([a-f0-9]+)/)
   if (scanned) return <PublicPet id={scanned[1]} />
   if (loading) return <p className="grid min-h-screen place-items-center font-semibold text-ink-500">Loading...</p>
-  if (!user) return <Auth />
+  if (!user) return <PublicShell />
 
   return (
     <PetProvider key={user.id} userId={user.id}>

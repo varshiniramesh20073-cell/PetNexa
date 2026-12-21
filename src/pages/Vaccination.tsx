@@ -34,7 +34,7 @@ export default function Vaccination({ onNavigate }: { onNavigate: (r: Route) => 
     return (
       <div className="container-x py-10">
         <PageHeader icon={Syringe} title="Vaccination tracker" subtitle="Keep every shot on record and never miss a booster." />
-        <EmptyState icon={PawPrint} title="Add a pet first" text="Vaccination records are kept for each pet. Add your first pet from your profile." action={<button className="btn-primary" onClick={() => onNavigate('profile')}>Go to profile</button>} />
+        <EmptyState icon={PawPrint} title="Add a pet first" text="Vaccination records are kept for each pet. Add your first pet from the Add Pet tab." action={<button className="btn-primary" onClick={() => onNavigate('addpet')}>Add a pet</button>} />
       </div>
     )
   }

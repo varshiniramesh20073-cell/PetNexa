@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export const ROUTES = ['home', 'vaccination', 'emergency', 'community', 'store', 'analyzer', 'profile'] as const
+export const ROUTES = ['home', 'features', 'about', 'addpet', 'vaccination', 'emergency', 'community', 'store', 'analyzer', 'profile', 'login', 'register'] as const
 export type Route = (typeof ROUTES)[number]
 
 function parse(): Route {
