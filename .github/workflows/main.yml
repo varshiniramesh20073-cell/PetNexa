@@ -1,4 +1,4 @@
-name: PetNexa CI
+name: CI Build and Check
 
 on:
   push:
@@ -9,6 +9,12 @@ on:
 jobs:
   build-and-check:
     runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
 
     steps:
       - name: Checkout repository
@@ -26,12 +32,18 @@ jobs:
       - name: Build frontend (TypeScript + Vite)
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_API_URL: ${{ vars.VITE_API_URL }}
 
       - name: Install server dependencies
-        run: npm ci --prefix server
+        run: npm --prefix server ci
 
       - name: Check server entry syntax
-        run: node --check server/index.js
+        run: |
+          node --check server/index.js
+          node --check server/app.js
+          node --check server/db.js
+
+      - name: Test MongoDB connection
+        run: node -e "import('./server/db.js').then(m => m.connectDb()).then(() => process.exit(0))"
+        env:
+          MONGO_URI: mongodb://127.0.0.1:27017/petnexa
